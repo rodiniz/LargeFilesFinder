@@ -2,6 +2,11 @@ name: Build desktop packages
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: Version to use for manual builds from a branch
+        required: true
+        default: '1.0.0'
   push:
     tags:
       - 'v*'
@@ -10,12 +15,31 @@ permissions:
   contents: read
 
 env:
-  APP_VERSION: '1.0.0'
   DOTNET_VERSION: '10.0.x'
 
 jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      app_version: ${{ steps.version.outputs.app_version }}
+    steps:
+      - id: version
+        shell: bash
+        env:
+          MANUAL_VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$MANUAL_VERSION"
+          fi
+          printf 'app_version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+
   windows:
+    needs: version
     runs-on: windows-2022
+    env:
+      APP_VERSION: ${{ needs.version.outputs.app_version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -26,7 +50,7 @@ jobs:
         run: >-
           dotnet publish LargeFilesFinder.csproj -c Release -r win-x64
           --self-contained true -o publish/win-x64
-          -p:Version=${{ env.APP_VERSION }}
+          -p:Version="$env:APP_VERSION"
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
       - name: Build installer
         shell: pwsh
@@ -46,59 +70,11 @@ jobs:
             artifacts/LargeFilesFinder-Setup-win-x64.exe
           if-no-files-found: error
 
-  macos:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-15
-            rid: osx-arm64
-          - runner: macos-15-intel
-            rid: osx-x64
-    runs-on: ${{ matrix.runner }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
-      - name: Publish and package macOS app
-        shell: bash
-        env:
-          RID: ${{ matrix.rid }}
-        run: |
-          set -euo pipefail
-          app="build/Large Files Finder.app"
-          mkdir -p "$app/Contents/MacOS" artifacts
-          dotnet publish LargeFilesFinder.csproj -c Release -r "$RID" \
-            --self-contained true -o "$app/Contents/MacOS" -p:Version="$APP_VERSION"
-          cat > "$app/Contents/Info.plist" <<EOF
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>CFBundleName</key><string>Large Files Finder</string>
-            <key>CFBundleDisplayName</key><string>Large Files Finder</string>
-            <key>CFBundleIdentifier</key><string>com.largefilesfinder.app</string>
-            <key>CFBundleVersion</key><string>$APP_VERSION</string>
-            <key>CFBundleShortVersionString</key><string>$APP_VERSION</string>
-            <key>CFBundlePackageType</key><string>APPL</string>
-            <key>CFBundleExecutable</key><string>LargeFilesFinder</string>
-            <key>NSHighResolutionCapable</key><true/>
-          </dict></plist>
-          EOF
-          plutil -lint "$app/Contents/Info.plist"
-          test -x "$app/Contents/MacOS/LargeFilesFinder"
-          pkgbuild --component "$app" --install-location /Applications \
-            --identifier com.largefilesfinder.app --version "$APP_VERSION" \
-            "artifacts/LargeFilesFinder-$RID.pkg"
-      - name: Upload macOS installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.rid }}
-          path: artifacts/LargeFilesFinder-${{ matrix.rid }}.pkg
-          if-no-files-found: error
-
   linux:
+    needs: version
     runs-on: ubuntu-24.04
+    env:
+      APP_VERSION: ${{ needs.version.outputs.app_version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
