@@ -1,0 +1,209 @@
+<shadui:Window
+  xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:models="using:LargeFilesFinder.Models"
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
+  xmlns:views="using:LargeFilesFinder.Views"
+  x:Class="LargeFilesFinder.Views.MainWindow"
+  Title="Large Files Finder"
+  Width="1100"
+  Height="750"
+  MinWidth="850"
+  MinHeight="600">
+  <Window.Styles>
+    <Style Selector="Grid.gridStyle">
+      <Setter Property="Background" Value="#252525" />
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="Auto,Auto,*,Auto"
+        Margin="24">
+
+    <!-- Header -->
+    <StackPanel Spacing="5">
+      <TextBlock Text="Large Files Finder"
+                 FontSize="26"
+                 FontWeight="Bold" />
+
+      <TextBlock
+        Text="Find and remove files consuming disk space."
+        Opacity="0.65" />
+    </StackPanel>
+
+    <!-- Search options -->
+    <Border Grid.Row="1"
+            Padding="16"
+            Margin="0,20"
+            CornerRadius="10"
+            BorderThickness="1"
+            BorderBrush="#404040">
+
+      <Grid ColumnDefinitions="*,Auto"
+            RowDefinitions="Auto,Auto,Auto"
+            ColumnSpacing="12"
+            RowSpacing="12">
+
+        <StackPanel Grid.Row="0"
+                    Grid.Column="0"
+                    Spacing="5">
+          <TextBlock Text="Folder to scan"
+                     FontWeight="SemiBold" />
+
+          <TextBox x:Name="FolderTextBox"
+                   PlaceholderText="Select a folder..." />
+        </StackPanel>
+
+        <Button Grid.Row="0"
+		Classes="Primary"
+                Grid.Column="1"
+                VerticalAlignment="Bottom"
+                Content="Browse"
+                Click="BrowseFolder_Click" />
+
+        <StackPanel Grid.Row="1"
+                    Grid.Column="0"
+                    Spacing="5">
+          <TextBlock Text="Minimum file size"
+                     FontWeight="SemiBold" />
+
+          <ComboBox x:Name="MinimumSizeComboBox"
+                    Width="180"
+                    HorizontalAlignment="Left" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1"
+                    Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Bottom">
+
+          <Button x:Name="ScanButton"
+				 Classes="Secondary"
+                  Content="Scan files"
+                  Click="Scan_Click" />
+
+          <Button x:Name="CancelButton"
+				 Classes="Destructive"
+                  Content="Cancel"
+                  IsEnabled="False"
+                  Click="Cancel_Click" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="2"
+                    Grid.ColumnSpan="2"
+                    Spacing="5">
+          <shadui:BusyArea x:Name="ScanBusyArea"
+                           Width="24"
+                           Height="24"
+                           IsBusy="False" />
+
+          <TextBlock x:Name="StatusText"
+                     Text="Ready to scan."
+                     Opacity="0.7" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Results -->
+    <Border Grid.Row="2"
+            CornerRadius="10"
+            BorderThickness="1"
+            BorderBrush="#404040"
+            ClipToBounds="True">
+
+      <Grid RowDefinitions="Auto,*">
+
+        <Grid Classes="gridStyle"
+              ColumnDefinitions="40,2*,3*,110,150">
+
+          <CheckBox x:Name="SelectAllCheckBox"
+                    VerticalAlignment="Center"
+                    Click="SelectAll_Click" />
+
+          <TextBlock Grid.Column="1"
+                     Text="File name"
+                     FontWeight="SemiBold" />
+
+          <TextBlock Grid.Column="2"
+                     Text="Location"
+                     FontWeight="SemiBold" />
+
+          <TextBlock Grid.Column="3"
+                     Text="Size"
+                     FontWeight="SemiBold" />
+
+          <TextBlock Grid.Column="4"
+                     Text="Modified"
+                     FontWeight="SemiBold" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="1">
+          <ItemsControl ItemsSource="{Binding Files}"
+                        x:DataType="views:MainWindow">
+
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:FileItem">
+
+                <Border Padding="12,10"
+                        BorderThickness="0,0,0,1"
+                        BorderBrush="#303030">
+
+                  <Grid ColumnDefinitions="40,2*,3*,110,150"
+                        VerticalAlignment="Center">
+
+                    <CheckBox
+                      IsChecked="{Binding IsSelected}"
+                      VerticalAlignment="Center" />
+
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding Name}"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+
+                    <TextBlock Grid.Column="2"
+                               Text="{Binding Directory}"
+                               VerticalAlignment="Center"
+                               Opacity="0.65"
+                               TextTrimming="CharacterEllipsis" />
+
+                    <TextBlock Grid.Column="3"
+                               Text="{Binding FormattedSize}"
+                               VerticalAlignment="Center" />
+
+                    <TextBlock Grid.Column="4"
+                               Text="{Binding LastModified,
+                                                     StringFormat={}{0:yyyy-MM-dd HH:mm}}"
+                               VerticalAlignment="Center"
+                               Opacity="0.65" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Grid>
+    </Border>
+
+    <!-- Footer -->
+    <Grid Grid.Row="3"
+          Margin="0,16,0,0"
+          ColumnDefinitions="*,Auto">
+
+      <TextBlock x:Name="ResultsText"
+                 Text="0 files found"
+                 VerticalAlignment="Center"
+                 Opacity="0.7" />
+
+	  <Button Grid.Column="1"
+			  Content="Delete selected files"
+			  Click="DeleteSelected_Click"
+			  Classes="Destructive">
+		<shadui:ButtonAssist.Icon>
+		  <PathIcon Width="16"
+					Height="16"
+					Data="M3,4 H21 V6 H3 Z M9,2 H15 V4 H9 Z M5,7 H7 L8,20 H16 L17,7 H19 L18,22 H6 Z M10,9 H11.5 V18 H10 Z M13,9 H14.5 V18 H13 Z" />
+		</shadui:ButtonAssist.Icon>
+	  </Button>
+	</Grid>
+  </Grid>
+</shadui:Window>
