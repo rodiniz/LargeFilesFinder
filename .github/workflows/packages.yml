@@ -52,6 +52,7 @@ jobs:
           --self-contained true -o publish/win-x64
           -p:Version="$env:APP_VERSION"
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
       - name: Build installer
         shell: pwsh
         run: |
