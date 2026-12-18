@@ -41,8 +41,8 @@ jobs:
     env:
       APP_VERSION: ${{ needs.version.outputs.app_version }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - name: Publish Windows x64
@@ -63,7 +63,7 @@ jobs:
           if (-not (Test-Path 'publish\win-x64\LargeFilesFinder.exe')) { throw 'Windows executable was not produced' }
           if (-not (Test-Path 'artifacts\LargeFilesFinder-Setup-win-x64.exe')) { throw 'Windows installer was not produced' }
       - name: Upload Windows packages
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-x64
           path: |
@@ -77,8 +77,8 @@ jobs:
     env:
       APP_VERSION: ${{ needs.version.outputs.app_version }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - name: Publish and package Ubuntu x64
@@ -115,7 +115,7 @@ jobs:
           dpkg-deb --contents artifacts/LargeFilesFinder-linux-x64.deb
           tar -czf artifacts/LargeFilesFinder-linux-x64.tar.gz -C "$root/opt/largefilesfinder" .
       - name: Upload Linux packages
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-x64
           path: |
@@ -131,12 +131,12 @@ jobs:
       contents: write
     steps:
       - name: Download Windows packages
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: windows-x64
           path: dist/windows
       - name: Download Linux packages
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: linux-x64
           path: dist/linux
