@@ -17,6 +17,7 @@ namespace LargeFilesFinder.Views;
 public partial class MainWindow : ShadUI.Window
 {
     private readonly FileScannerService _scanner = new();
+    private readonly FileDeletionService _fileDeletion = new();
 
     private CancellationTokenSource? _cts;
 
@@ -187,33 +188,18 @@ public partial class MainWindow : ShadUI.Window
         if (!confirmed)
             return;
 
-        var deleted = 0;
-        var errors = 0;
+        var deletionResult = _fileDeletion.Delete(selectedFiles);
 
-        foreach (var file in selectedFiles)
+        foreach (var file in deletionResult.DeletedFiles)
         {
-            try
-            {
-                // Check existence immediately before deletion.
-                if (File.Exists(file.FullPath))
-                    File.Delete(file.FullPath);
-
-                file.PropertyChanged -= File_PropertyChanged;
-                Files.Remove(file);
-                deleted++;
-            }
-            catch (Exception ex) when (
-                ex is IOException or
-                UnauthorizedAccessException)
-            {
-                errors++;
-            }
+            file.PropertyChanged -= File_PropertyChanged;
+            Files.Remove(file);
         }
 
         ResultsText.Text = $"{Files.Count:N0} files remaining";
 
         StatusText.Text =
-            $"Deleted: {deleted} · Failed: {errors}";
+            $"Deleted: {deletionResult.DeletedCount} · Failed: {deletionResult.FailedCount}";
     }
 
     private async Task<bool> ConfirmDeleteAsync(int count)

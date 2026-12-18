@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="LargeFilesFinder.csproj" />
+  <Project Path="LargeFilesFinder.Tests\LargeFilesFinder.Tests.csproj" />
 </Solution>
